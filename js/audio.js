@@ -1,6 +1,7 @@
 function createAudio() {
     let synth, effectNode, timer;
     const chordVoices = new Map();
+    const heldVoices = new Map();
     let instrument = "Synth";
     const soloLevelDb = -8;
 
@@ -54,7 +55,7 @@ function createAudio() {
             }
 
         }
-        for (const voice of [synth, ...Array.from(chordVoices.values(), entry => entry.voice)]) {
+        for (const voice of [synth, ...Array.from(chordVoices.values(), entry => entry.voice), ...Array.from(heldVoices.values(), entry => entry.voice)]) {
             if (!voice) continue;
             voice.disconnect();
             if (effectNode) voice.connect(effectNode);
@@ -67,11 +68,26 @@ function createAudio() {
         synth.triggerRelease();
         for (const { voice } of chordVoices.values()) voice.dispose();
         chordVoices.clear();
+        releaseHeldChord();
     }
+
+    function captureChord() {
+        if (chordVoices.size === 0) return false;
+        releaseHeldChord();
+        for (const [id, entry] of chordVoices) heldVoices.set(id, entry);
+        chordVoices.clear();
+        return true;
+    }
+
+    function releaseHeldChord() {
+        for (const { voice } of heldVoices.values()) voice.dispose();
+        heldVoices.clear();
+    }
+
 
     function updateChord(notes) {
         const countChanged = notes.size !== chordVoices.size;
-        const levelDb = soloLevelDb - 10 * Math.log10(Math.max(1, notes.size));
+        const levelDb = soloLevelDb - 10 * Math.log10(Math.max(1, notes.size + heldVoices.size));
         for (const [id, entry] of chordVoices) {
             if (!notes.has(id)) {
                 entry.voice.dispose();
@@ -111,7 +127,7 @@ function createAudio() {
         unlock: () => Tone.start(),
         setInstrument(type) { instrument = type; createSynth(type); },
         routeVideo, setVideoLevel,
-        applyEffect, stop, updateChord, startArpeggio,
+        applyEffect, stop, updateChord, captureChord, releaseHeldChord, startArpeggio,
         play: note => synth.triggerAttack(note),
         slide: note => synth.setNote(note)
     };

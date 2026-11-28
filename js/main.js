@@ -7,10 +7,26 @@
         bpm: Number(byId("arpeggioBPM").value),
         direction: byId("arpeggioType").value
     });
+    let chordHeld = false;
+    const holdChordButton = byId("holdChordButton");
     const refresh = bindGestures(audio, readSettings, byId("tracker"), byId("noteDisplay"));
     byId("instrumentSelect").addEventListener("change", event => {
         audio.setInstrument(event.target.value);
         refresh();
+    });
+    holdChordButton.addEventListener("click", () => {
+        if (chordHeld) {
+            audio.releaseHeldChord();
+            chordHeld = false;
+            holdChordButton.textContent = "Sostener acorde";
+            holdChordButton.setAttribute("aria-pressed", "false");
+            return;
+        }
+        chordHeld = audio.captureChord();
+        if (chordHeld) {
+            holdChordButton.textContent = "Soltar acorde";
+            holdChordButton.setAttribute("aria-pressed", "true");
+        }
     });
     byId("effectSelect").addEventListener("change", event => audio.applyEffect(event.target.value));
     for (const id of ["scaleSelect", "tonalitySelect", "arpeggioBPM", "arpeggioType"]) {
