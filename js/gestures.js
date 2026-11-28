@@ -17,6 +17,14 @@ function bindGestures(audio, readSettings, tracker, display) {
             tracker.style.left = point.x + "px";
             tracker.style.top = point.y + "px";
         }
+        if (next === 3) {
+            if (mode !== 3 || force) audio.stop();
+            mode = next;
+            const notes = new Map();
+            for (const [id, contact] of contacts) notes.set(id, note(contact.y, settings));
+            audio.updateChord(notes);
+            return;
+        }
         if (next === mode && !force) {
             if (next === 1) audio.slide(note(point.y, settings));
             return;
@@ -29,7 +37,6 @@ function bindGestures(audio, readSettings, tracker, display) {
             const notes = Array.from({ length: 8 }, (_, i) => note(top, settings, i * 2));
             audio.startArpeggio(notes, settings.bpm, settings.direction);
         }
-        if (mode === 3) audio.startDrone(note(Math.max(...points.map(p => p.y)), settings));
     }
 
     function reset() {

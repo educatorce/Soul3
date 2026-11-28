@@ -1,5 +1,6 @@
 function createAudio() {
-    let synth, effectNode, drone, timer;
+    let synth, effectNode, timer;
+    const chordVoices = new Map();
     let instrument = "Synth";
     function createSynth(type="Synth"){
         if(synth) synth.dispose();
@@ -26,7 +27,7 @@ function createAudio() {
             }
 
         }
-        for (const voice of [synth, drone]) {
+        for (const voice of [synth, ...Array.from(chordVoices.values(), entry => entry.voice)]) {
             if (!voice) continue;
             voice.disconnect();
             if (effectNode) voice.connect(effectNode);
@@ -37,17 +38,31 @@ function createAudio() {
     function stop() {
         clearInterval(timer);
         synth.triggerRelease();
-        if (drone) {
-            drone.dispose();
-            drone = null;
-        }
+        for (const { voice } of chordVoices.values()) voice.dispose();
+        chordVoices.clear();
     }
 
-    function startDrone(note) {
-        drone = new Tone[instrument]();
-        if (effectNode) drone.connect(effectNode);
-        else drone.toDestination();
-        drone.triggerAttack(note);
+    function updateChord(notes) {
+        for (const [id, entry] of chordVoices) {
+            if (!notes.has(id)) {
+                entry.voice.dispose();
+                chordVoices.delete(id);
+            }
+        }
+        for (const [id, note] of notes) {
+            const entry = chordVoices.get(id);
+            if (!entry) {
+                const voice = new Tone[instrument]();
+                voice.volume.value = -15;
+                if (effectNode) voice.connect(effectNode);
+                else voice.toDestination();
+                voice.triggerAttack(note);
+                chordVoices.set(id, { voice, note });
+            } else if (entry.note !== note) {
+                entry.voice.setNote(note);
+                entry.note = note;
+            }
+        }
     }
 
     function startArpeggio(notes, bpm, direction) {
@@ -66,7 +81,7 @@ function createAudio() {
     return {
         unlock: () => Tone.start(),
         setInstrument(type) { instrument = type; createSynth(type); },
-        applyEffect, stop, startDrone, startArpeggio,
+        applyEffect, stop, updateChord, startArpeggio,
         play: note => synth.triggerAttack(note),
         slide: note => synth.setNote(note)
     };
