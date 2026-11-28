@@ -16,6 +16,15 @@ function createRhythm(onPlayback) {
     let noise;
     const ctx = Tone.getContext().rawContext;
 
+    const drumLevel = el("drumLevel");
+    const drumOutput = ctx.createGain();
+    drumOutput.gain.value = Number(drumLevel.value) / 100;
+    drumOutput.connect(ctx.destination);
+    drumLevel.addEventListener("input", () => {
+        drumOutput.gain.setTargetAtTime(Number(drumLevel.value) / 100, ctx.currentTime, 0.01);
+        el("drumLevelValue").textContent = drumLevel.value + " %";
+    });
+
     function hit(piece, volume) {
         const time = ctx.currentTime;
         const gain = ctx.createGain();
@@ -45,7 +54,7 @@ function createRhythm(onPlayback) {
         gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
         source.connect(filter);
         filter.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(drumOutput);
         source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
         source.start(time);
         source.stop(time + duration);

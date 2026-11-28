@@ -99,6 +99,9 @@
     <label>Editar compás <select id="barPage"></select></label>
     <p>4/4 · Cada casilla dura una corchea.</p>
     <div id="drumGrid"></div>
+    <label for="drumLevel">Volumen de batería</label>
+    <input id="drumLevel" type="range" min="0" max="100" value="100">
+    <output id="drumLevelValue" for="drumLevel">100 %</output>
     <button id="tapBeat">Tap tempo</button> <output id="drumTempo">120 BPM</output>
     <button id="rhythmPlay">Reproducir</button>
     <button id="closeRhythm">Volver al feed</button>
