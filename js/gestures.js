@@ -1,4 +1,4 @@
-function bindGestures(audio, readSettings, tracker, display) {
+function bindGestures(audio, readSettings, tracker, display, rhythm) {
     const contacts = new Map();
     let mode = 0;
 
@@ -63,7 +63,8 @@ function bindGestures(audio, readSettings, tracker, display) {
     const accepts = target => !target.closest("header, button");
     window.addEventListener("touchstart", event => {
         for (const touch of event.changedTouches) {
-            if (accepts(touch.target)) setPoint(touch.identifier, touch);
+            if (!accepts(touch.target)) continue;
+            if (!rhythm.tap(touch.clientY, event.timeStamp)) setPoint(touch.identifier, touch);
         }
         if (contacts.size) {
             audio.unlock();
@@ -87,6 +88,7 @@ function bindGestures(audio, readSettings, tracker, display) {
     window.addEventListener("pointerdown", event => {
         if (event.pointerType === "touch" || event.button !== 0 || !accepts(event.target)) return;
         audio.unlock();
+        if (rhythm.tap(event.clientY, event.timeStamp)) return;
         setPoint("pointer-" + event.pointerId, event);
         refresh();
     });
@@ -105,5 +107,5 @@ function bindGestures(audio, readSettings, tracker, display) {
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) reset();
     });
-    return () => refresh(true);
+    return { refresh: () => refresh(true), reset };
 }

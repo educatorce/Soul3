@@ -9,7 +9,8 @@
     });
     let holdOwner = null;
     const holdChordButton = byId("holdChordButton");
-    const refresh = bindGestures(audio, readSettings, byId("tracker"), byId("noteDisplay"));
+    const rhythm = createRhythm(byId("noteDisplay"));
+    const { refresh, reset } = bindGestures(audio, readSettings, byId("tracker"), byId("noteDisplay"), rhythm);
     byId("instrumentSelect").addEventListener("change", event => {
         audio.setInstrument(event.target.value);
         refresh();
@@ -54,5 +55,9 @@
     initFeed(byId("feed"), mediaList, video => {
         audio.unlock();
         audio.routeVideo(video, readVideoLevel());
-    }, toggleHold);
+    }, toggleHold, () => {
+        audio.unlock();
+        reset();
+        return rhythm.toggle();
+    });
 })();

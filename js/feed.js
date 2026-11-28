@@ -1,4 +1,4 @@
-function initFeed(feed, mediaList, enableVideoAudio, toggleHold) {
+function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
     let activeVideo = null;
     let soundEnabled = false;
     const visibleVideos = new Set();
@@ -13,6 +13,15 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold) {
             next.muted = false;
         }
     }
+    let rhythmEnabled = false;
+    feed.addEventListener("click", event => {
+        if (!event.target.closest(".rhythm-share")) return;
+        rhythmEnabled = toggleRhythm();
+        for (const button of feed.querySelectorAll(".rhythm-share")) {
+            button.setAttribute("aria-pressed", String(rhythmEnabled));
+            button.textContent = rhythmEnabled ? "📤 Share · Ritmo activo" : "📤 Share · Ritmo";
+        }
+    });
     let postId = 0;
     const sentinel = document.createElement("div");
     sentinel.className = "feed-sentinel";
@@ -70,7 +79,7 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold) {
             <div class="post-actions">
                 <button class="like-button" aria-pressed="false">👍 Like</button>
                 <button>💬 Comment</button>
-                <button>📤 Share</button>
+                <button class="rhythm-share" aria-pressed="${rhythmEnabled}">📤 Share · ${rhythmEnabled ? "Ritmo activo" : "Ritmo"}</button>
             </div>
         `;
         const likeButton = post.querySelector(".like-button");
@@ -82,7 +91,7 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold) {
         let lastTap = null;
         let tapCancelled = false;
         post.addEventListener("pointerdown", event => {
-            if (event.target.closest("button") || event.button !== 0) return;
+            if (rhythmEnabled || event.target.closest("button") || event.button !== 0) return;
             if (!event.isPrimary) {
                 tapCancelled = true;
                 lastTap = null;
