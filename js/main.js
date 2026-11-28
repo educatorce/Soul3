@@ -47,6 +47,7 @@
         const menu = document.querySelector(".dropdown");
         menu.style.display = menu.style.display === "flex" ? "none" : "flex";
     });
+    byId("videoEffect").addEventListener("change", event => audio.setVideoEffect(event.target.value));
     const videoLevel = byId("videoLevel");
     const readVideoLevel = () => Number(videoLevel.value) / 100;
     videoLevel.addEventListener("input", () => audio.setVideoLevel(readVideoLevel()));

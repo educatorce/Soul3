@@ -21,23 +21,28 @@ function createAudio() {
     const soloLevelDb = -8;
 
     const routedVideos = new WeakSet();
-    let videoGain;
+    const videoBus = new Tone.Gain(1).toDestination();
+    let videoEffect = null;
+
+    function setVideoEffect(type) {
+        videoBus.disconnect();
+        if (videoEffect) videoEffect.dispose();
+        videoEffect = type === "none" ? null : effectFactories[type]();
+        if (videoEffect) videoBus.chain(videoEffect, Tone.Destination);
+        else videoBus.toDestination();
+    }
 
     function routeVideo(video, level) {
         const context = Tone.getContext().rawContext;
-        if (!videoGain) {
-            videoGain = context.createGain();
-            videoGain.gain.value = level;
-            videoGain.connect(context.destination);
-        }
+        videoBus.gain.value = level;
         if (!routedVideos.has(video)) {
-            context.createMediaElementSource(video).connect(videoGain);
+            context.createMediaElementSource(video).connect(videoBus.input);
             routedVideos.add(video);
         }
     }
 
     function setVideoLevel(level) {
-        if (videoGain) videoGain.gain.setTargetAtTime(level, Tone.getContext().rawContext.currentTime, 0.015);
+        videoBus.gain.rampTo(level, 0.015);
     }
 
     function createVoice(type, levelDb, output) {
@@ -155,7 +160,7 @@ function createAudio() {
     return {
         unlock: () => Tone.start(),
         setInstrument(type) { instrument = type; createSynth(type); },
-        routeVideo, setVideoLevel,
+        routeVideo, setVideoLevel, setVideoEffect,
         applyEffects, setArpeggio(notes) { arpeggio = notes; }, stop, updateChord, enableHold, disableHold, startArpeggio,
         play(note, color) { colorVoice(synth, color); synth.triggerAttack(note); },
         slide(note, color) { colorVoice(synth, color); synth.setNote(note); }

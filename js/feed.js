@@ -1,5 +1,18 @@
 function initFeed(feed, mediaList, enableVideoAudio, toggleHold) {
     let activeVideo = null;
+    let soundEnabled = false;
+    const visibleVideos = new Set();
+
+    function selectVideo(preferred) {
+        const next = soundEnabled ? preferred || visibleVideos.values().next().value || null : null;
+        if (next === activeVideo) return;
+        if (activeVideo) activeVideo.muted = true;
+        activeVideo = next;
+        if (next) {
+            enableVideoAudio(next);
+            next.muted = false;
+        }
+    }
     let postId = 0;
     const sentinel = document.createElement("div");
     sentinel.className = "feed-sentinel";
@@ -7,6 +20,11 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold) {
 
     const videoStates = new WeakMap();
     const videoObserver = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            if (entry.isIntersecting) visibleVideos.add(entry.target);
+            else visibleVideos.delete(entry.target);
+        }
+        selectVideo(visibleVideos.has(activeVideo) ? activeVideo : null);
         for (const entry of entries) videoStates.get(entry.target)(entry.isIntersecting);
     });
 
@@ -121,15 +139,8 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold) {
                 });
                 btn.addEventListener("click",e=>{
                     e.stopPropagation();
-                    if (video.muted) {
-                        enableVideoAudio(video);
-                        if (activeVideo) activeVideo.muted = true;
-                        activeVideo = video;
-                        video.muted = false;
-                    } else {
-                        video.muted = true;
-                        activeVideo = null;
-                    }
+                    soundEnabled = video !== activeVideo;
+                    selectVideo(video);
                 });
             }
         }
