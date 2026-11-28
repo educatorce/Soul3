@@ -7,32 +7,35 @@
         bpm: Number(byId("arpeggioBPM").value),
         direction: byId("arpeggioType").value
     });
-    let chordHeld = false;
+    let holdOwner = null;
     const holdChordButton = byId("holdChordButton");
     const refresh = bindGestures(audio, readSettings, byId("tracker"), byId("noteDisplay"));
     byId("instrumentSelect").addEventListener("change", event => {
         audio.setInstrument(event.target.value);
         refresh();
     });
-    function holdChord() {
-        audio.unlock();
-        chordHeld = audio.captureChord();
-        if (chordHeld) {
-            holdChordButton.textContent = "Soltar acorde";
-            holdChordButton.setAttribute("aria-pressed", "true");
+    function setLiked(button, liked) {
+        if (button && button !== holdChordButton) {
+            button.textContent = liked ? "♥ Like" : "👍 Like";
+            button.setAttribute("aria-pressed", String(liked));
         }
-        return chordHeld;
     }
-    holdChordButton.addEventListener("click", () => {
-        if (chordHeld) {
-            audio.releaseHeldChord();
-            chordHeld = false;
-            holdChordButton.textContent = "Sostener acorde";
-            holdChordButton.setAttribute("aria-pressed", "false");
-            return;
+
+    function toggleHold(button) {
+        const previous = holdOwner;
+        audio.disableHold();
+        setLiked(previous, false);
+        holdOwner = previous === button || (previous && button === holdChordButton) ? null : button;
+        if (holdOwner) {
+            audio.unlock();
+            audio.enableHold(!previous);
+            setLiked(holdOwner, true);
         }
-        holdChord();
-    });
+        holdChordButton.textContent = holdOwner ? "Soltar acorde" : "Sostener acorde";
+        holdChordButton.setAttribute("aria-pressed", String(Boolean(holdOwner)));
+    }
+
+    holdChordButton.addEventListener("click", () => toggleHold(holdChordButton));
     const slots = ["effect1", "effect2", "effect3"].map(byId);
     for (const slot of slots) {
         slot.addEventListener("change", () => audio.applyEffects(slots.map(control => control.value)));
@@ -50,5 +53,5 @@
     initFeed(byId("feed"), mediaList, video => {
         audio.unlock();
         audio.routeVideo(video, readVideoLevel());
-    }, holdChord);
+    }, toggleHold);
 })();

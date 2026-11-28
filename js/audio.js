@@ -15,6 +15,7 @@ function createAudio() {
     }
     const chordVoices = new Map();
     const heldVoices = new Map();
+    let sustaining = false;
     let lastChord = null;
     let instrument = "Synth";
     const soloLevelDb = -8;
@@ -39,13 +40,13 @@ function createAudio() {
         if (videoGain) videoGain.gain.setTargetAtTime(level, Tone.getContext().rawContext.currentTime, 0.015);
     }
 
-    function createVoice(type, levelDb) {
+    function createVoice(type, levelDb, output) {
         const voice = new Tone[type]({
             oscillator: { type: "sawtooth" },
             envelope: { attack: 0.01, decay: 0.1, sustain: 0.9, release: 0.1 }
         });
         voice.volume.value = levelDb;
-        const filter = new Tone.Filter(6000, "lowpass").connect(bus);
+        const filter = new Tone.Filter(6000, "lowpass").connect(output);
         filters.set(voice, filter);
         voice.connect(filter);
         return voice;
@@ -53,7 +54,7 @@ function createAudio() {
 
     function createSynth(type) {
         if (synth) disposeVoice(synth);
-        synth = createVoice(type, soloLevelDb);
+        synth = createVoice(type, soloLevelDb, bus);
     }
 
     const effectFactories = {
@@ -75,30 +76,38 @@ function createAudio() {
     function stop() {
         clearInterval(timer);
         synth.triggerRelease();
-        for (const { voice } of chordVoices.values()) disposeVoice(voice);
+        for (const [id, entry] of chordVoices) {
+            if (sustaining) heldVoices.set(id, entry);
+            else disposeVoice(entry.voice);
+        }
         chordVoices.clear();
     }
 
-    function captureChord() {
-        if (!lastChord) return false;
-        releaseHeldChord();
+    function enableHold(recall) {
+        sustaining = true;
+        if (chordVoices.size || !recall || !lastChord) return;
         const level = soloLevelDb - 10 * Math.log10(lastChord.notes.length) - 3;
         for (const [id, { note, color }] of lastChord.notes.entries()) {
-            const voice = createVoice(lastChord.instrument, level);
+            const voice = createVoice(lastChord.instrument, level, Tone.Destination);
             colorVoice(voice, color);
             voice.triggerAttack(note);
             heldVoices.set(id, { voice, note });
         }
-        return true;
     }
 
-    function releaseHeldChord() {
+    function clearHeldVoices() {
         for (const { voice } of heldVoices.values()) disposeVoice(voice);
         heldVoices.clear();
     }
 
 
+    function disableHold() {
+        sustaining = false;
+        clearHeldVoices();
+    }
+
     function updateChord(notes) {
+        clearHeldVoices();
         if (notes.size >= 3) lastChord = { instrument, notes: [...notes.values()] };
         const countChanged = notes.size !== chordVoices.size;
         const levelDb = soloLevelDb - 10 * Math.log10(Math.max(1, notes.size + heldVoices.size));
@@ -111,7 +120,7 @@ function createAudio() {
         for (const [id, { note, color }] of notes) {
             const entry = chordVoices.get(id);
             if (!entry) {
-                const voice = createVoice(instrument, levelDb);
+                const voice = createVoice(instrument, levelDb, Tone.Destination);
                 colorVoice(voice, color);
                 voice.triggerAttack(note);
                 chordVoices.set(id, { voice, note });
@@ -147,7 +156,7 @@ function createAudio() {
         unlock: () => Tone.start(),
         setInstrument(type) { instrument = type; createSynth(type); },
         routeVideo, setVideoLevel,
-        applyEffects, setArpeggio(notes) { arpeggio = notes; }, stop, updateChord, captureChord, releaseHeldChord, startArpeggio,
+        applyEffects, setArpeggio(notes) { arpeggio = notes; }, stop, updateChord, enableHold, disableHold, startArpeggio,
         play(note, color) { colorVoice(synth, color); synth.triggerAttack(note); },
         slide(note, color) { colorVoice(synth, color); synth.setNote(note); }
     };

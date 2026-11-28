@@ -1,4 +1,4 @@
-function initFeed(feed, mediaList, enableVideoAudio, holdChord) {
+function initFeed(feed, mediaList, enableVideoAudio, toggleHold) {
     let activeVideo = null;
     let postId = 0;
     const sentinel = document.createElement("div");
@@ -57,12 +57,7 @@ function initFeed(feed, mediaList, enableVideoAudio, holdChord) {
         `;
         const likeButton = post.querySelector(".like-button");
         function like() {
-            if (!holdChord()) {
-                likeButton.textContent = "Tocá un acorde primero";
-                return;
-            }
-            likeButton.textContent = "♥ Like";
-            likeButton.setAttribute("aria-pressed", "true");
+            toggleHold(likeButton);
         }
         likeButton.addEventListener("click", like);
         let pointerStart = null;
