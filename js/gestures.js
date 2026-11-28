@@ -7,6 +7,21 @@ function bindGestures(audio, readSettings, tracker, display) {
         return music.noteAt(degree + offset, settings.scale, settings.root);
     }
 
+    function color(point) {
+        return Math.max(0, Math.min(1, point.x / window.innerWidth));
+    }
+
+    function arpeggio(points, settings) {
+        const [low, high] = points.slice().sort((a, b) => b.y - a.y);
+        const degree = p => music.degreeAt(p.y, window.innerHeight, settings.scale);
+        const first = degree(low);
+        const span = degree(high) - first;
+        return Array.from({ length: span + 1 }, (_, i) => ({
+            note: music.noteAt(first + i, settings.scale, settings.root),
+            color: color(low) + (color(high) - color(low)) * (span ? i / span : 0.5)
+        }));
+    }
+
     function refresh(force = false) {
         const next = Math.min(3, contacts.size);
         const points = [...contacts.values()];
@@ -21,21 +36,20 @@ function bindGestures(audio, readSettings, tracker, display) {
             if (mode !== 3 || force) audio.stop();
             mode = next;
             const notes = new Map();
-            for (const [id, contact] of contacts) notes.set(id, note(contact.y, settings));
+            for (const [id, contact] of contacts) notes.set(id, { note: note(contact.y, settings), color: color(contact) });
             audio.updateChord(notes);
             return;
         }
         if (next === mode && !force) {
-            if (next === 1) audio.slide(note(point.y, settings));
+            if (next === 1) audio.slide(note(point.y, settings), color(point));
+            if (next === 2) audio.setArpeggio(arpeggio(points, settings));
             return;
         }
         if (mode) audio.stop();
         mode = next;
-        if (mode === 1) audio.play(note(point.y, settings));
+        if (mode === 1) audio.play(note(point.y, settings), color(point));
         if (mode === 2) {
-            const top = Math.min(...points.map(p => p.y));
-            const notes = Array.from({ length: 8 }, (_, i) => note(top, settings, i * 2));
-            audio.startArpeggio(notes, settings.bpm, settings.direction);
+            audio.startArpeggio(arpeggio(points, settings), settings.bpm, settings.direction);
         }
     }
 

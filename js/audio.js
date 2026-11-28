@@ -1,5 +1,18 @@
 function createAudio() {
-    let synth, effectNode, timer;
+    let synth, timer;
+    let arpeggio = [];
+    let effects = [];
+    const bus = new Tone.Gain(1).toDestination();
+    const filters = new WeakMap();
+
+    function colorVoice(voice, color) {
+        filters.get(voice).frequency.rampTo(300 * 48 ** color, 0.025);
+    }
+
+    function disposeVoice(voice) {
+        filters.get(voice).dispose();
+        voice.dispose();
+    }
     const chordVoices = new Map();
     const heldVoices = new Map();
     let lastChord = null;
@@ -32,42 +45,37 @@ function createAudio() {
             envelope: { attack: 0.01, decay: 0.1, sustain: 0.9, release: 0.1 }
         });
         voice.volume.value = levelDb;
-        if (effectNode) voice.connect(effectNode);
-        else voice.toDestination();
+        const filter = new Tone.Filter(6000, "lowpass").connect(bus);
+        filters.set(voice, filter);
+        voice.connect(filter);
         return voice;
     }
 
     function createSynth(type) {
-        if (synth) synth.dispose();
+        if (synth) disposeVoice(synth);
         synth = createVoice(type, soloLevelDb);
     }
 
-    // Apply effect
-    function applyEffect(type){
-        if(effectNode){ effectNode.dispose(); effectNode=null; }
-        if(type!=="none"){
-            switch(type){
-                case"reverb": effectNode=new Tone.Reverb({decay:3,wet:0.3}).toDestination(); break;
-                case"chorus": effectNode=new Tone.Chorus(4,2.5,0.5).toDestination().start(); break;
-                case"distortion": effectNode=new Tone.Distortion(0.4).toDestination(); break;
-                case"tremolo": effectNode=new Tone.Tremolo(9,0.75).toDestination().start(); break;
-                case"vibrato": effectNode=new Tone.Vibrato(5,0.1).toDestination(); break;
-                case"delay": effectNode=new Tone.FeedbackDelay("8n",0.5).toDestination(); break;
-            }
+    const effectFactories = {
+        reverb: () => new Tone.Reverb({ decay: 3, wet: 0.3 }),
+        chorus: () => new Tone.Chorus(4, 2.5, 0.5).start(),
+        distortion: () => new Tone.Distortion(0.4),
+        tremolo: () => new Tone.Tremolo(9, 0.75).start(),
+        vibrato: () => new Tone.Vibrato(5, 0.1),
+        delay: () => new Tone.FeedbackDelay("8n", 0.5)
+    };
 
-        }
-        for (const voice of [synth, ...Array.from(chordVoices.values(), entry => entry.voice), ...Array.from(heldVoices.values(), entry => entry.voice)]) {
-            if (!voice) continue;
-            voice.disconnect();
-            if (effectNode) voice.connect(effectNode);
-            else voice.toDestination();
-        }
+    function applyEffects(types) {
+        bus.disconnect();
+        for (const effect of effects) effect.dispose();
+        effects = types.filter(type => type !== "none").map(type => effectFactories[type]());
+        bus.chain(...effects, Tone.Destination);
     }
 
     function stop() {
         clearInterval(timer);
         synth.triggerRelease();
-        for (const { voice } of chordVoices.values()) voice.dispose();
+        for (const { voice } of chordVoices.values()) disposeVoice(voice);
         chordVoices.clear();
     }
 
@@ -75,8 +83,9 @@ function createAudio() {
         if (!lastChord) return false;
         releaseHeldChord();
         const level = soloLevelDb - 10 * Math.log10(lastChord.notes.length) - 3;
-        for (const [id, note] of lastChord.notes.entries()) {
+        for (const [id, { note, color }] of lastChord.notes.entries()) {
             const voice = createVoice(lastChord.instrument, level);
+            colorVoice(voice, color);
             voice.triggerAttack(note);
             heldVoices.set(id, { voice, note });
         }
@@ -84,7 +93,7 @@ function createAudio() {
     }
 
     function releaseHeldChord() {
-        for (const { voice } of heldVoices.values()) voice.dispose();
+        for (const { voice } of heldVoices.values()) disposeVoice(voice);
         heldVoices.clear();
     }
 
@@ -95,17 +104,19 @@ function createAudio() {
         const levelDb = soloLevelDb - 10 * Math.log10(Math.max(1, notes.size + heldVoices.size));
         for (const [id, entry] of chordVoices) {
             if (!notes.has(id)) {
-                entry.voice.dispose();
+                disposeVoice(entry.voice);
                 chordVoices.delete(id);
             }
         }
-        for (const [id, note] of notes) {
+        for (const [id, { note, color }] of notes) {
             const entry = chordVoices.get(id);
             if (!entry) {
                 const voice = createVoice(instrument, levelDb);
+                colorVoice(voice, color);
                 voice.triggerAttack(note);
                 chordVoices.set(id, { voice, note });
             } else {
+                colorVoice(entry.voice, color);
                 if (countChanged) entry.voice.volume.rampTo(levelDb, 0.03);
                 if (entry.note !== note) {
                     entry.voice.setNote(note);
@@ -117,11 +128,15 @@ function createAudio() {
 
     function startArpeggio(notes, bpm, direction) {
         const step = 60 / (Math.max(1, bpm || 120) * 2);
-        let index = 0;
+        arpeggio = notes;
+        let index = direction === "down" ? notes.length - 1 : 0;
         function tick() {
-            synth.triggerAttackRelease(notes[index], step);
-            if (direction === "random") index = Math.floor(Math.random() * notes.length);
-            else index = (index + (direction === "down" ? -1 : 1) + notes.length) % notes.length;
+            index %= arpeggio.length;
+            const { note, color } = arpeggio[index];
+            colorVoice(synth, color);
+            synth.triggerAttackRelease(note, step);
+            if (direction === "random") index = Math.floor(Math.random() * arpeggio.length);
+            else index = (index + (direction === "down" ? -1 : 1) + arpeggio.length) % arpeggio.length;
         }
         tick();
         timer = setInterval(tick, step * 1000);
@@ -132,8 +147,8 @@ function createAudio() {
         unlock: () => Tone.start(),
         setInstrument(type) { instrument = type; createSynth(type); },
         routeVideo, setVideoLevel,
-        applyEffect, stop, updateChord, captureChord, releaseHeldChord, startArpeggio,
-        play: note => synth.triggerAttack(note),
-        slide: note => synth.setNote(note)
+        applyEffects, setArpeggio(notes) { arpeggio = notes; }, stop, updateChord, captureChord, releaseHeldChord, startArpeggio,
+        play(note, color) { colorVoice(synth, color); synth.triggerAttack(note); },
+        slide(note, color) { colorVoice(synth, color); synth.setNote(note); }
     };
 }

@@ -33,7 +33,10 @@
         }
         holdChord();
     });
-    byId("effectSelect").addEventListener("change", event => audio.applyEffect(event.target.value));
+    const slots = ["effect1", "effect2", "effect3"].map(byId);
+    for (const slot of slots) {
+        slot.addEventListener("change", () => audio.applyEffects(slots.map(control => control.value)));
+    }
     for (const id of ["scaleSelect", "tonalitySelect", "arpeggioBPM", "arpeggioType"]) {
         byId(id).addEventListener("change", refresh);
     }
