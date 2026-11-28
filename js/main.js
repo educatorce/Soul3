@@ -62,7 +62,7 @@
     byId("dockRhythm").onclick = openEditor;
     byId("homeFeed").onclick = () => window.scrollTo(0, 0);
     const setRhythmPlaying = initFeed(byId("feed"), mediaList, video => {
-        audio.unlock();
+        if (video) audio.unlock();
         audio.routeVideo(video, readVideoLevel());
     }, toggleHold, () => {
         if (rhythm.playing) rhythm.stop();

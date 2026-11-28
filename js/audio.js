@@ -4,9 +4,13 @@ function createAudio() {
     let effects = [];
     const bus = new Tone.Gain(1).toDestination();
     const filters = new WeakMap();
+    const voiceColors = new WeakMap();
 
     function colorVoice(voice, color) {
-        filters.get(voice).frequency.rampTo(300 * 48 ** color, 0.025);
+        const step = Math.round(color * 128);
+        if (voiceColors.get(voice) === step) return;
+        voiceColors.set(voice, step);
+        filters.get(voice).frequency.rampTo(300 * 48 ** (step / 128), 0.025);
     }
 
     function disposeVoice(voice) {
@@ -20,7 +24,9 @@ function createAudio() {
     let instrument = "Synth";
     const soloLevelDb = -8;
 
-    const routedVideos = new WeakSet();
+    const videoSources = new WeakMap();
+    let activeVideoSource;
+    let soloNote;
     const videoBus = new Tone.Gain(1).toDestination();
     let videoEffect = null;
 
@@ -35,10 +41,13 @@ function createAudio() {
     function routeVideo(video, level) {
         const context = Tone.getContext().rawContext;
         videoBus.gain.value = level;
-        if (!routedVideos.has(video)) {
-            context.createMediaElementSource(video).connect(videoBus.input);
-            routedVideos.add(video);
-        }
+        if (video && activeVideoSource === videoSources.get(video)) return;
+        if (activeVideoSource) activeVideoSource.disconnect();
+        activeVideoSource = null;
+        if (!video) return;
+        if (!videoSources.has(video)) videoSources.set(video, context.createMediaElementSource(video));
+        activeVideoSource = videoSources.get(video);
+        activeVideoSource.connect(videoBus.input);
     }
 
     function setVideoLevel(level) {
@@ -60,6 +69,7 @@ function createAudio() {
     function createSynth(type) {
         if (synth) disposeVoice(synth);
         synth = createVoice(type, soloLevelDb, bus);
+        soloNote = null;
     }
 
     const effectFactories = {
@@ -112,7 +122,7 @@ function createAudio() {
     }
 
     function updateChord(notes) {
-        clearHeldVoices();
+        if (heldVoices.size) clearHeldVoices();
         if (notes.size >= 3) lastChord = { instrument, notes: [...notes.values()] };
         const countChanged = notes.size !== chordVoices.size;
         const levelDb = soloLevelDb - 10 * Math.log10(Math.max(1, notes.size + heldVoices.size));
@@ -162,7 +172,16 @@ function createAudio() {
         setInstrument(type) { instrument = type; createSynth(type); },
         routeVideo, setVideoLevel, setVideoEffect,
         applyEffects, setArpeggio(notes) { arpeggio = notes; }, stop, updateChord, enableHold, disableHold, startArpeggio,
-        play(note, color) { colorVoice(synth, color); synth.triggerAttack(note); },
-        slide(note, color) { colorVoice(synth, color); synth.setNote(note); }
+        play(note, color) {
+            soloNote = note;
+            colorVoice(synth, color);
+            synth.triggerAttack(note);
+        },
+        slide(note, color) {
+            colorVoice(synth, color);
+            if (note === soloNote) return;
+            soloNote = note;
+            synth.setNote(note);
+        }
     };
 }

@@ -1,16 +1,24 @@
 function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
     let activeVideo = null;
     let soundEnabled = false;
+    let routedVideo = null;
     const visibleVideos = new Set();
 
     function selectVideo(preferred) {
-        const next = soundEnabled ? preferred || visibleVideos.values().next().value || null : null;
-        if (next === activeVideo) return;
-        if (activeVideo) activeVideo.muted = true;
+        const next = preferred || visibleVideos.values().next().value || null;
+        if (next !== activeVideo && activeVideo) {
+            activeVideo.muted = true;
+            activeVideo.pause();
+        }
         activeVideo = next;
+        const audibleVideo = soundEnabled ? next : null;
+        if (audibleVideo !== routedVideo) {
+            enableVideoAudio(audibleVideo);
+            routedVideo = audibleVideo;
+        }
         if (next) {
-            enableVideoAudio(next);
-            next.muted = false;
+            next.muted = !soundEnabled;
+            videoStates.get(next)();
         }
     }
     let rhythmEnabled = false;
@@ -36,14 +44,13 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
             else visibleVideos.delete(entry.target);
         }
         selectVideo(visibleVideos.has(activeVideo) ? activeVideo : null);
-        for (const entry of entries) videoStates.get(entry.target)(entry.isIntersecting);
     });
 
     function renderMedia(path){
         const ext=path.split(".").pop().toLowerCase();
         if(["jpg","jpeg","png"].includes(ext)) return `<img src="${path}" alt="Post media">`;
         if(ext==="mp4") return `<div style="position:relative;">
-            <video src="${path}" preload="metadata" loop playsinline muted></video>
+            <video src="${path}" preload="none" loop playsinline muted></video>
             <button class="video-mute-btn">🔇</button>
         </div>`;
         return "";
@@ -132,16 +139,16 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
         if(video){
             video.muted=true;
             let pausedByUser = false;
-            const sync = visible => {
-                if (visible && !pausedByUser) video.play().catch(() => {});
-                else video.pause();
+            const sync = () => {
+                if (pausedByUser) video.pause();
+                else if (video.paused) video.play().catch(() => {});
             };
             videoStates.set(video, sync);
             videoObserver.observe(video);
             video.addEventListener("click",e=>{
                 e.stopPropagation();
                 pausedByUser = !video.paused;
-                sync(true);
+                selectVideo(video);
             });
             if(btn){
                 video.addEventListener("volumechange", () => {
@@ -149,7 +156,7 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
                 });
                 btn.addEventListener("click",e=>{
                     e.stopPropagation();
-                    soundEnabled = video !== activeVideo;
+                    soundEnabled = video !== activeVideo || !soundEnabled;
                     selectVideo(video);
                 });
             }
