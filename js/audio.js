@@ -2,15 +2,22 @@ function createAudio() {
     let synth, effectNode, timer;
     const chordVoices = new Map();
     let instrument = "Synth";
-    function createSynth(type="Synth"){
-        if(synth) synth.dispose();
-        synth=new Tone[type]({
-            oscillator:{type:"sawtooth"},
-            envelope:{attack:0.01,decay:0.1,sustain:0.9,release:0.1}
+    const soloLevelDb = -8;
+
+    function createVoice(type, levelDb) {
+        const voice = new Tone[type]({
+            oscillator: { type: "sawtooth" },
+            envelope: { attack: 0.01, decay: 0.1, sustain: 0.9, release: 0.1 }
         });
-        synth.volume.value=-6; // normalize volume
-        if(effectNode) synth.connect(effectNode);
-        else synth.toDestination();
+        voice.volume.value = levelDb;
+        if (effectNode) voice.connect(effectNode);
+        else voice.toDestination();
+        return voice;
+    }
+
+    function createSynth(type) {
+        if (synth) synth.dispose();
+        synth = createVoice(type, soloLevelDb);
     }
 
     // Apply effect
@@ -43,6 +50,8 @@ function createAudio() {
     }
 
     function updateChord(notes) {
+        const countChanged = notes.size !== chordVoices.size;
+        const levelDb = soloLevelDb - 10 * Math.log10(Math.max(1, notes.size));
         for (const [id, entry] of chordVoices) {
             if (!notes.has(id)) {
                 entry.voice.dispose();
@@ -52,15 +61,15 @@ function createAudio() {
         for (const [id, note] of notes) {
             const entry = chordVoices.get(id);
             if (!entry) {
-                const voice = new Tone[instrument]();
-                voice.volume.value = -15;
-                if (effectNode) voice.connect(effectNode);
-                else voice.toDestination();
+                const voice = createVoice(instrument, levelDb);
                 voice.triggerAttack(note);
                 chordVoices.set(id, { voice, note });
-            } else if (entry.note !== note) {
-                entry.voice.setNote(note);
-                entry.note = note;
+            } else {
+                if (countChanged) entry.voice.volume.rampTo(levelDb, 0.03);
+                if (entry.note !== note) {
+                    entry.voice.setNote(note);
+                    entry.note = note;
+                }
             }
         }
     }
