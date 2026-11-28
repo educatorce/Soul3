@@ -17,7 +17,6 @@
     });
     function setLiked(button, liked) {
         if (button && button !== holdChordButton) {
-            button.textContent = liked ? "♥ Like" : "👍 Like";
             button.setAttribute("aria-pressed", String(liked));
         }
     }
@@ -32,7 +31,7 @@
             audio.enableHold(!previous);
             setLiked(holdOwner, true);
         }
-        holdChordButton.textContent = holdOwner ? "Soltar acorde" : "Sostener acorde";
+        holdChordButton.querySelector("span").textContent = holdOwner ? "Soltar acorde" : "Sostener acorde";
         holdChordButton.setAttribute("aria-pressed", String(Boolean(holdOwner)));
     }
 
@@ -46,7 +45,9 @@
     }
     document.querySelector(".menu-icon").addEventListener("click", () => {
         const menu = document.querySelector(".dropdown");
-        menu.style.display = menu.style.display === "flex" ? "none" : "flex";
+        const open = menu.style.display !== "flex";
+        menu.style.display = open ? "flex" : "none";
+        document.querySelector(".menu-icon").setAttribute("aria-expanded", open);
     });
     byId("videoEffect").addEventListener("change", event => audio.setVideoEffect(event.target.value));
     const videoLevel = byId("videoLevel");
@@ -58,6 +59,8 @@
         rhythm.open();
     }
     byId("openRhythm").onclick = openEditor;
+    byId("dockRhythm").onclick = openEditor;
+    byId("homeFeed").onclick = () => window.scrollTo(0, 0);
     const setRhythmPlaying = initFeed(byId("feed"), mediaList, video => {
         audio.unlock();
         audio.routeVideo(video, readVideoLevel());

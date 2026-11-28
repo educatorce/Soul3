@@ -22,7 +22,6 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
         rhythmEnabled = playing;
         for (const button of feed.querySelectorAll(".rhythm-share")) {
             button.setAttribute("aria-pressed", String(rhythmEnabled));
-            button.textContent = rhythmEnabled ? "📤 Share · Ritmo activo" : "📤 Share · Ritmo";
         }
     }
     let postId = 0;
@@ -62,7 +61,7 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
         if(!media) return null;
         const names=['Emma','Liam','Olivia','Noah','Ava'];
         const texts=['Having a great day!','Check this view!','Coffee time','Working on something','Weekend vibes'];
-        return { id:postId++, name:names[Math.floor(Math.random()*names.length)], text:texts[Math.floor(Math.random()*texts.length)], time:'2 hours ago', media:media };
+        return { id:postId++, name:names[Math.floor(Math.random()*names.length)], text:texts[Math.floor(Math.random()*texts.length)], time:'2 h', media:media };
     }
 
     function createPost(data){
@@ -74,16 +73,15 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
                 <div class="avatar">${data.name[0]}</div>
                 <div>
                     <div><strong>${data.name}</strong></div>
-                    <div style="font-size:12px;color:#999;">${data.time}</div>
+                    <div class="post-time">${data.time}</div>
                 </div>
             </div>
-            <div>${data.text}</div>
             ${data.media?renderMedia(data.media):""}
             <div class="post-actions">
-                <button class="like-button" aria-pressed="false">👍 Like</button>
-                <button>💬 Comment</button>
-                <button class="rhythm-share" aria-pressed="${rhythmEnabled}">📤 Share · ${rhythmEnabled ? "Ritmo activo" : "Ritmo"}</button>
+                <button class="like-button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.8a5.2 5.2 0 0 0-8.5 1.6 5.2 5.2 0 0 0-8.5-1.6C-1 9.5 5 15 12 21c7-6 13-11.5 8.5-16.2z"/></svg><span>Like</span></button>
+                <button class="rhythm-share" aria-pressed="${rhythmEnabled}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L9 15m13-13-7 20-5-8-8-5z"/></svg><span>Share</span></button>
             </div>
+            <p class="caption"><strong>${data.name}</strong> ${data.text}</p>
         `;
         const likeButton = post.querySelector(".like-button");
         function like() {

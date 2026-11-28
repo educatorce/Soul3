@@ -1,47 +1,34 @@
-@import url('https://fonts.googleapis.com/css2?family=Billabong&display=swap');
-body {
-    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Open Sans','Helvetica Neue',sans-serif;
-    background:#121212; color:#eee; margin:0;
-}
-header {
-    display:flex; justify-content:space-between; align-items:center;
-    padding:10px 20px; background:#1e1e1e; border-bottom:1px solid #333;
-    position:sticky; top:0; z-index:1000;
-}
-header h1 { font-family:'Billabong',cursive; font-size:28px; margin:0; color:#fff; }
-.menu-container { position:relative; display:flex; align-items:center; gap:10px; }
-.menu-icon { cursor:pointer; font-size:22px; color:#fff; }
-.note-display { font-size:16px; color:#ff4081; margin-left:10px; }
-.dropdown {
-    display:none; position:absolute; top:40px; right:0; background:#1e1e1e;
-    border:1px solid #333; border-radius:6px; padding:10px; z-index:1001; flex-direction:column; gap:5px;
-}
-.feed { max-width:600px; margin:20px auto; padding:0 10px; }
-.post {
-    background:#1e1e1e; border:1px solid #333; border-radius:8px; padding:10px; margin-bottom:15px; position:relative;
-}
-.post-header { display:flex; align-items:center; margin-bottom:10px; }
-.avatar {
-    width:40px; height:40px; border-radius:50%; background:#3a3a3a;
-    color:#fff; display:flex; align-items:center; justify-content:center; margin-right:10px;
-}
-.post-actions { display:flex; justify-content:space-around; margin-top:10px; }
-.post-actions button { background:none; border:none; cursor:pointer; color:#eee; font-size:16px; }
-.post-actions button:hover { color:#ff4081; }
-.post * { user-select:none; }
-.post img, video { max-width:100%; height:auto; border-radius:8px; cursor:pointer; display:block; }
-.video-mute-btn { position:absolute; top:10px; right:10px; background:rgba(0,0,0,0.6); color:#fff; border:none; border-radius:4px; padding:2px 6px; cursor:pointer; font-size:12px; z-index:10; }
-.skeleton-post { background:#1e1e1e; border-radius:8px; padding:15px; margin-bottom:15px; height:150px; animation:pulse 1.5s infinite; border:1px solid #333; }
-@keyframes pulse {0%{opacity:0.6;}50%{opacity:1;}100%{opacity:0.6;}}
-.tracker { position:fixed; width:20px; height:20px; background:#ff4081; border-radius:50%; pointer-events:none; transform:translate(-50%,-50%); }
-
+* { box-sizing:border-box; }
+:root { color-scheme:dark; --line:#27272c; --accent:#ff547b; }
+body { margin:0; background:#09090b; color:#fafafa; font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+button, select, input { font:inherit; }
+button { color:inherit; background:transparent; border:0; cursor:pointer; }
+button:focus-visible { outline:2px solid #ff93ae; outline-offset:2px; }
+header { position:sticky; top:0; z-index:1000; display:flex; align-items:center; justify-content:space-between; height:58px; padding:0 max(16px,calc((100vw - 570px)/2)); background:#0b0b0df5; border-bottom:1px solid var(--line); }
+header h1 { margin:0; font:bold italic 31px/1 Georgia,serif; letter-spacing:-1.7px; white-space:nowrap; }
+.menu-container { position:relative; display:flex; align-items:center; gap:8px; }
+.menu-icon { order:2; padding:10px; }
+.icon { display:block; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.note-display { color:#ffa5bc; font-variant-numeric:tabular-nums; }
+.dropdown { display:none; position:absolute; right:0; top:100%; flex-direction:column; gap:7px; width:min(280px,88vw); max-height:74dvh; overflow:auto; background:#232327; padding:16px; border:1px solid var(--line); border-radius:16px; box-shadow:0 12px 40px #0009; }
+.dropdown :is(select,input,button) { min-height:36px; }
+.feed { max-width:570px; margin:auto; padding-bottom:90px; }
+.post { position:relative; border-bottom:1px solid var(--line); user-select:none; }
+.post-header { display:flex; align-items:center; gap:10px; padding:12px 14px; }
+.avatar { width:38px; height:38px; display:grid; place-items:center; border:2px solid transparent; border-radius:50%; background:linear-gradient(#232327,#232327) padding-box,linear-gradient(135deg,#ffd270,#ff547b,#aa61ff) border-box; font-weight:700; }
+.post-time { font-size:12px; color:#aaa; }
+.post img,.post video { display:block; width:100%; max-height:80dvh; object-fit:contain; background:#000; }
+.video-mute-btn { position:absolute; right:12px; bottom:12px; border-radius:50%; background:#171719df; width:36px; height:36px; }
+.post-actions { display:flex; gap:12px; padding:4px 12px 0; }
+.post-actions button { display:flex; gap:6px; align-items:center; min-height:44px; padding:2px; font-size:13px; }
+[aria-pressed="true"]:is(.like-button,.rhythm-share,#holdChordButton) { color:var(--accent); }
+.like-button[aria-pressed="true"] .icon { fill:currentColor; }
+.caption { margin:0; padding:0 14px 16px; }
+.caption strong { margin-right:4px; }
+.dock { position:fixed; inset:auto 0 0; z-index:1000; display:flex; justify-content:center; background:#101012fa; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+.dock button { flex:1; max-width:180px; display:grid; justify-items:center; align-content:center; gap:3px; height:60px; font-size:11px; }
+.tracker { position:fixed; width:14px; height:14px; background:var(--accent); border-radius:50%; pointer-events:none; transform:translate(-50%,-50%); }
 .feed-sentinel { height:1px; }
-
-#holdChordButton[aria-pressed="true"] { background: #ff4081; color: #fff; }
-#holdChordButton { position: fixed; z-index: 1100; bottom: 18px; left: 50%; transform: translateX(-50%); border: 1px solid #555; border-radius: 999px; padding: 10px 18px; background: #1e1e1e; color: #eee; cursor: pointer; }
-
-.dropdown { max-height: calc(100vh - 70px); overflow-y: auto; }
-
 #rhythmEditor { box-sizing:border-box; margin:0; width:100%; max-width:none; height:100%; max-height:none; border:0; padding:clamp(12px,4vw,40px); background:#121212; color:#eee; }
 #rhythmEditor button, #rhythmEditor select { padding:8px; margin-block:4px; background:#292929; color:#eee; border:1px solid #666; border-radius:5px; }
 #drumGrid { display:grid; grid-template-columns:auto repeat(8,minmax(0,1fr)); gap:3px; align-items:center; margin-block:20px; max-width:780px; }

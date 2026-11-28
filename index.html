@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>EgoGram</title>
+<title>Narcisol-On</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
-    <h1>EgoGram</h1>
+    <h1>Narcisol-On</h1>
     <div class="menu-container">
-        <span class="menu-icon">☰</span>
+        <button class="menu-icon" aria-label="Ajustes de sonido" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18m-12-13v6m7 4v6"/></svg></button>
         <span class="note-display" id="noteDisplay">--</span>
         <div class="dropdown">
             <button id="openRhythm">Ritmo</button>
@@ -88,7 +88,11 @@
         </div>
     </div>
 </header>
-<button id="holdChordButton" type="button" aria-pressed="false">Sostener acorde</button>
+<nav class="dock" aria-label="Navegación principal">
+    <button id="homeFeed"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v11h-6v-7H9v7H3z"/></svg>Inicio</button>
+    <button id="holdChordButton" type="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.8a5.2 5.2 0 0 0-8.5 1.6 5.2 5.2 0 0 0-8.5-1.6C-1 9.5 5 15 12 21c7-6 13-11.5 8.5-16.2z"/></svg><span>Sostener acorde</span></button>
+    <button id="dockRhythm"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8v8m5-12v16m6-14v12m5-9v6"/></svg>Ritmo</button>
+</nav>
 <dialog id="rhythmEditor" aria-labelledby="rhythmTitle">
     <h2 id="rhythmTitle">Ritmo</h2>
     <label>Compases <select id="bars"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
