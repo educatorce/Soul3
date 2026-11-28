@@ -1,4 +1,4 @@
-function initFeed(feed, mediaList, enableVideoAudio) {
+function initFeed(feed, mediaList, enableVideoAudio, holdChord) {
     let activeVideo = null;
     let postId = 0;
     const sentinel = document.createElement("div");
@@ -50,11 +50,60 @@ function initFeed(feed, mediaList, enableVideoAudio) {
             <div>${data.text}</div>
             ${data.media?renderMedia(data.media):""}
             <div class="post-actions">
-                <button>👍 Like</button>
+                <button class="like-button" aria-pressed="false">👍 Like</button>
                 <button>💬 Comment</button>
                 <button>📤 Share</button>
             </div>
         `;
+        const likeButton = post.querySelector(".like-button");
+        function like() {
+            if (!holdChord()) {
+                likeButton.textContent = "Tocá un acorde primero";
+                return;
+            }
+            likeButton.textContent = "♥ Like";
+            likeButton.setAttribute("aria-pressed", "true");
+        }
+        likeButton.addEventListener("click", like);
+        let pointerStart = null;
+        let lastTap = null;
+        let tapCancelled = false;
+        post.addEventListener("pointerdown", event => {
+            if (event.target.closest("button") || event.button !== 0) return;
+            if (!event.isPrimary) {
+                tapCancelled = true;
+                lastTap = null;
+                return;
+            }
+            tapCancelled = false;
+            pointerStart = { x: event.clientX, y: event.clientY, time: performance.now() };
+        });
+        post.addEventListener("pointermove", event => {
+            if (pointerStart && Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 15) {
+                tapCancelled = true;
+            }
+        });
+        post.addEventListener("pointercancel", () => {
+            pointerStart = null;
+            lastTap = null;
+        });
+        post.addEventListener("pointerup", event => {
+            if (!event.isPrimary || event.target.closest("button")) return;
+            const now = performance.now();
+            if (!pointerStart || tapCancelled || now - pointerStart.time > 250) {
+                lastTap = null;
+                pointerStart = null;
+                return;
+            }
+            if (lastTap && now - lastTap.time < 350 &&
+                Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30) {
+                like();
+                lastTap = null;
+            } else {
+                lastTap = { x: event.clientX, y: event.clientY, time: now };
+            }
+            pointerStart = null;
+        });
         const video=post.querySelector("video");
         const btn=post.querySelector(".video-mute-btn");
         if(video){

@@ -14,6 +14,15 @@
         audio.setInstrument(event.target.value);
         refresh();
     });
+    function holdChord() {
+        audio.unlock();
+        chordHeld = audio.captureChord();
+        if (chordHeld) {
+            holdChordButton.textContent = "Soltar acorde";
+            holdChordButton.setAttribute("aria-pressed", "true");
+        }
+        return chordHeld;
+    }
     holdChordButton.addEventListener("click", () => {
         if (chordHeld) {
             audio.releaseHeldChord();
@@ -22,11 +31,7 @@
             holdChordButton.setAttribute("aria-pressed", "false");
             return;
         }
-        chordHeld = audio.captureChord();
-        if (chordHeld) {
-            holdChordButton.textContent = "Soltar acorde";
-            holdChordButton.setAttribute("aria-pressed", "true");
-        }
+        holdChord();
     });
     byId("effectSelect").addEventListener("change", event => audio.applyEffect(event.target.value));
     for (const id of ["scaleSelect", "tonalitySelect", "arpeggioBPM", "arpeggioType"]) {
@@ -42,5 +47,5 @@
     initFeed(byId("feed"), mediaList, video => {
         audio.unlock();
         audio.routeVideo(video, readVideoLevel());
-    });
+    }, holdChord);
 })();

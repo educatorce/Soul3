@@ -2,6 +2,7 @@ function createAudio() {
     let synth, effectNode, timer;
     const chordVoices = new Map();
     const heldVoices = new Map();
+    let lastChord = null;
     let instrument = "Synth";
     const soloLevelDb = -8;
 
@@ -68,14 +69,17 @@ function createAudio() {
         synth.triggerRelease();
         for (const { voice } of chordVoices.values()) voice.dispose();
         chordVoices.clear();
-        releaseHeldChord();
     }
 
     function captureChord() {
-        if (chordVoices.size === 0) return false;
+        if (!lastChord) return false;
         releaseHeldChord();
-        for (const [id, entry] of chordVoices) heldVoices.set(id, entry);
-        chordVoices.clear();
+        const level = soloLevelDb - 10 * Math.log10(lastChord.notes.length) - 3;
+        for (const [id, note] of lastChord.notes.entries()) {
+            const voice = createVoice(lastChord.instrument, level);
+            voice.triggerAttack(note);
+            heldVoices.set(id, { voice, note });
+        }
         return true;
     }
 
@@ -86,6 +90,7 @@ function createAudio() {
 
 
     function updateChord(notes) {
+        if (notes.size >= 3) lastChord = { instrument, notes: [...notes.values()] };
         const countChanged = notes.size !== chordVoices.size;
         const levelDb = soloLevelDb - 10 * Math.log10(Math.max(1, notes.size + heldVoices.size));
         for (const [id, entry] of chordVoices) {
