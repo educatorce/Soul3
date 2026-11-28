@@ -1,0 +1,24 @@
+(() => {
+    const byId = id => document.getElementById(id);
+    const audio = createAudio();
+    const readSettings = () => ({
+        scale: byId("scaleSelect").value,
+        root: byId("tonalitySelect").value,
+        bpm: Number(byId("arpeggioBPM").value),
+        direction: byId("arpeggioType").value
+    });
+    const refresh = bindGestures(audio, readSettings, byId("tracker"), byId("noteDisplay"));
+    byId("instrumentSelect").addEventListener("change", event => {
+        audio.setInstrument(event.target.value);
+        refresh();
+    });
+    byId("effectSelect").addEventListener("change", event => audio.applyEffect(event.target.value));
+    for (const id of ["scaleSelect", "tonalitySelect", "arpeggioBPM", "arpeggioType"]) {
+        byId(id).addEventListener("change", refresh);
+    }
+    document.querySelector(".menu-icon").addEventListener("click", () => {
+        const menu = document.querySelector(".dropdown");
+        menu.style.display = menu.style.display === "flex" ? "none" : "flex";
+    });
+    initFeed(byId("feed"), mediaList);
+})();
