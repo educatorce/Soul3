@@ -20,5 +20,11 @@
         const menu = document.querySelector(".dropdown");
         menu.style.display = menu.style.display === "flex" ? "none" : "flex";
     });
-    initFeed(byId("feed"), mediaList);
+    const videoLevel = byId("videoLevel");
+    const readVideoLevel = () => Number(videoLevel.value) / 100;
+    videoLevel.addEventListener("input", () => audio.setVideoLevel(readVideoLevel()));
+    initFeed(byId("feed"), mediaList, video => {
+        audio.unlock();
+        audio.routeVideo(video, readVideoLevel());
+    });
 })();

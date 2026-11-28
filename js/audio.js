@@ -4,6 +4,26 @@ function createAudio() {
     let instrument = "Synth";
     const soloLevelDb = -8;
 
+    const routedVideos = new WeakSet();
+    let videoGain;
+
+    function routeVideo(video, level) {
+        const context = Tone.getContext().rawContext;
+        if (!videoGain) {
+            videoGain = context.createGain();
+            videoGain.gain.value = level;
+            videoGain.connect(context.destination);
+        }
+        if (!routedVideos.has(video)) {
+            context.createMediaElementSource(video).connect(videoGain);
+            routedVideos.add(video);
+        }
+    }
+
+    function setVideoLevel(level) {
+        if (videoGain) videoGain.gain.setTargetAtTime(level, Tone.getContext().rawContext.currentTime, 0.015);
+    }
+
     function createVoice(type, levelDb) {
         const voice = new Tone[type]({
             oscillator: { type: "sawtooth" },
@@ -90,6 +110,7 @@ function createAudio() {
     return {
         unlock: () => Tone.start(),
         setInstrument(type) { instrument = type; createSynth(type); },
+        routeVideo, setVideoLevel,
         applyEffect, stop, updateChord, startArpeggio,
         play: note => synth.triggerAttack(note),
         slide: note => synth.setNote(note)

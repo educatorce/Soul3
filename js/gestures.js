@@ -46,7 +46,7 @@ function bindGestures(audio, readSettings, tracker, display) {
     function setPoint(id, event) {
         contacts.set(id, { x: event.clientX, y: event.clientY });
     }
-    const accepts = target => !target.closest("header");
+    const accepts = target => !target.closest("header, .video-mute-btn");
     window.addEventListener("touchstart", event => {
         for (const touch of event.changedTouches) {
             if (accepts(touch.target)) setPoint(touch.identifier, touch);

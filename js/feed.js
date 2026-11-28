@@ -1,4 +1,5 @@
-function initFeed(feed, mediaList) {
+function initFeed(feed, mediaList, enableVideoAudio) {
+    let activeVideo = null;
     let postId = 0;
     const sentinel = document.createElement("div");
     sentinel.className = "feed-sentinel";
@@ -71,10 +72,20 @@ function initFeed(feed, mediaList) {
                 sync(true);
             });
             if(btn){
+                video.addEventListener("volumechange", () => {
+                    btn.textContent = video.muted ? "🔇" : "🔊";
+                });
                 btn.addEventListener("click",e=>{
                     e.stopPropagation();
-                    video.muted=!video.muted;
-                    btn.textContent = video.muted?"🔇":"🔊";
+                    if (video.muted) {
+                        enableVideoAudio(video);
+                        if (activeVideo) activeVideo.muted = true;
+                        activeVideo = video;
+                        video.muted = false;
+                    } else {
+                        video.muted = true;
+                        activeVideo = null;
+                    }
                 });
             }
         }
