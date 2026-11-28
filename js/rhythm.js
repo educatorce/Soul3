@@ -1,10 +1,16 @@
-function createRhythm(display) {
+function createRhythm(onPlayback) {
     const names = ["Hi-hat", "Caja", "Tom", "Bombo"];
-    let enabled = false;
+    const el = id => document.getElementById(id);
+    const editor = el("rhythmEditor");
+    const bars = el("bars");
+    const page = el("barPage");
+    const grid = el("drumGrid");
+    const pattern = Array.from({ length: 8 }, () => names.map(() => Array(8).fill(false)));
+    let playing = false;
     let intervals = [];
     let previousTap = null;
     let beat = 0;
-    let bpm = 0;
+    let bpm = 120;
     let timer;
     let nextBeat = 0;
     let noise;
@@ -45,50 +51,92 @@ function createRhythm(display) {
         source.stop(time + duration);
     }
 
+    function draw() {
+        grid.replaceChildren();
+        const bar = Number(page.value);
+        names.forEach((name, piece) => {
+            const label = document.createElement("span");
+            label.textContent = name;
+            grid.append(label);
+            pattern[bar][piece].forEach((active, step) => {
+                const cell = document.createElement("button");
+                cell.textContent = step % 2 ? "+" : String(1 + step / 2);
+                cell.dataset.step = step;
+                cell.setAttribute("aria-label", name + ", corchea " + (step + 1));
+                cell.setAttribute("aria-pressed", active);
+                cell.onclick = () => {
+                    pattern[bar][piece][step] = !pattern[bar][piece][step];
+                    cell.setAttribute("aria-pressed", pattern[bar][piece][step]);
+                    if (pattern[bar][piece][step]) hit(piece, 0.3);
+                };
+                grid.append(cell);
+            });
+        });
+    }
+
+    function resize() {
+        const previous = Number(page.value);
+        const count = Number(bars.value);
+        page.replaceChildren();
+        for (let i = 0; i < count; i++) page.add(new Option(String(i + 1), String(i)));
+        page.value = String(Math.min(previous, count - 1));
+        beat %= count * 8;
+        draw();
+    }
     function tick() {
-        hit(0, 0.12);
-        if (beat % 2 === 0) hit(beat % 4 === 0 ? 3 : 1, 0.22);
-        beat = (beat + 1) % 8;
-        nextBeat += 30000 / bpm;
-        if (nextBeat < performance.now()) nextBeat = performance.now() + 30000 / bpm;
-        timer = setTimeout(tick, Math.max(0, nextBeat - performance.now()));
-    }
-
-    function tap(y, now) {
-        if (!enabled) return false;
-        const piece = Math.max(0, Math.min(3, Math.floor(4 * y / window.innerHeight)));
-        hit(piece, 0.4);
-        const gap = previousTap === null ? Infinity : now - previousTap;
-        if (gap > 2000) {
-            intervals = [];
-            previousTap = now;
-        } else if (gap >= 180) {
-            intervals.push(gap);
-            if (intervals.length > 5) intervals.shift();
-            const sorted = intervals.slice().sort((a, b) => a - b);
-            const middle = Math.floor(sorted.length / 2);
-            const period = (sorted[middle] + sorted[Math.floor((sorted.length - 1) / 2)]) / 2;
-            const oldBpm = bpm;
-            bpm = 60000 / period;
-            clearTimeout(timer);
-            const remaining = oldBpm ? Math.max(0, Math.min(1, (nextBeat - now) * oldBpm / 30000)) : 1;
-            nextBeat = now + remaining * 30000 / bpm;
-            timer = setTimeout(tick, nextBeat - now);
-            previousTap = now;
+        const bar = Math.floor(beat / 8);
+        const step = beat % 8;
+        pattern[bar].forEach((row, piece) => { if (row[step]) hit(piece, 0.3); });
+        if (editor.open) {
+            for (const cell of grid.querySelectorAll("button")) {
+                cell.toggleAttribute("data-current", Number(page.value) === bar && Number(cell.dataset.step) === step);
+            }
         }
-        display.textContent = names[piece] + (bpm ? " · " + Math.round(bpm) + " BPM" : "");
-        return true;
+        beat = (beat + 1) % (Number(bars.value) * 8);
+        nextBeat += 30000 / bpm;
+        if (nextBeat <= performance.now()) nextBeat = performance.now() + 30000 / bpm;
+        timer = setTimeout(tick, nextBeat - performance.now());
     }
 
-    function toggle() {
+    function setPlaying(value) {
         clearTimeout(timer);
-        enabled = !enabled;
-        intervals = [];
-        previousTap = null;
-        bpm = 0;
+        playing = value;
         beat = 0;
-        display.textContent = enabled ? "↓ Hi-hat · Caja · Tom · Bombo" : "--";
-        return enabled;
+        el("rhythmPlay").textContent = value ? "Pausar" : "Reproducir";
+        onPlayback(value);
+        if (value) {
+            nextBeat = performance.now();
+            tick();
+        } else {
+            for (const cell of grid.querySelectorAll("[data-current]")) cell.removeAttribute("data-current");
+        }
     }
-    return { tap, toggle, get enabled() { return enabled; } };
+    el("tapBeat").onclick = () => {
+        const now = performance.now();
+        const gap = previousTap === null ? Infinity : now - previousTap;
+        if (gap < 180) return;
+        previousTap = now;
+        if (gap > 2000) { intervals = []; return; }
+        intervals.push(gap);
+        if (intervals.length > 5) intervals.shift();
+        const sorted = [...intervals].sort((a, b) => a - b);
+        const period = (sorted[Math.floor(sorted.length / 2)] + sorted[Math.floor((sorted.length - 1) / 2)]) / 2;
+        bpm = 60000 / period;
+        el("drumTempo").textContent = Math.round(bpm) + " BPM";
+    };
+    bars.onchange = resize;
+    page.onchange = draw;
+    el("rhythmPlay").onclick = () => setPlaying(!playing);
+    el("closeRhythm").onclick = () => editor.close();
+    resize();
+    return {
+        open() {
+            setPlaying(false);
+            previousTap = null;
+            intervals = [];
+            editor.showModal();
+        },
+        stop: () => setPlaying(false),
+        get playing() { return playing; }
+    };
 }

@@ -9,8 +9,8 @@
     });
     let holdOwner = null;
     const holdChordButton = byId("holdChordButton");
-    const rhythm = createRhythm(byId("noteDisplay"));
-    const { refresh, reset } = bindGestures(audio, readSettings, byId("tracker"), byId("noteDisplay"), rhythm);
+    const rhythm = createRhythm(playing => setRhythmPlaying(playing));
+    const { refresh, reset } = bindGestures(audio, readSettings, byId("tracker"), byId("noteDisplay"));
     byId("instrumentSelect").addEventListener("change", event => {
         audio.setInstrument(event.target.value);
         refresh();
@@ -52,12 +52,17 @@
     const videoLevel = byId("videoLevel");
     const readVideoLevel = () => Number(videoLevel.value) / 100;
     videoLevel.addEventListener("input", () => audio.setVideoLevel(readVideoLevel()));
-    initFeed(byId("feed"), mediaList, video => {
+    function openEditor() {
+        audio.unlock();
+        reset();
+        rhythm.open();
+    }
+    byId("openRhythm").onclick = openEditor;
+    const setRhythmPlaying = initFeed(byId("feed"), mediaList, video => {
         audio.unlock();
         audio.routeVideo(video, readVideoLevel());
     }, toggleHold, () => {
-        audio.unlock();
-        reset();
-        return rhythm.toggle();
+        if (rhythm.playing) rhythm.stop();
+        else openEditor();
     });
 })();

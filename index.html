@@ -13,6 +13,7 @@
         <span class="menu-icon">☰</span>
         <span class="note-display" id="noteDisplay">--</span>
         <div class="dropdown">
+            <button id="openRhythm">Ritmo</button>
             <select id="instrumentSelect">
                 <option value="Synth">Synth</option>
                 <option value="AMSynth">AMSynth</option>
@@ -88,6 +89,16 @@
     </div>
 </header>
 <button id="holdChordButton" type="button" aria-pressed="false">Sostener acorde</button>
+<dialog id="rhythmEditor" aria-labelledby="rhythmTitle">
+    <h2 id="rhythmTitle">Ritmo</h2>
+    <label>Compases <select id="bars"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+    <label>Editar compás <select id="barPage"></select></label>
+    <p>4/4 · Cada casilla dura una corchea.</p>
+    <div id="drumGrid"></div>
+    <button id="tapBeat">Tap tempo</button> <output id="drumTempo">120 BPM</output>
+    <button id="rhythmPlay">Reproducir</button>
+    <button id="closeRhythm">Volver al feed</button>
+</dialog>
 <main class="feed" id="feed"></main>
 <div class="tracker" id="tracker"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.39/Tone.js"></script>

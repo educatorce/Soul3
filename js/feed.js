@@ -16,12 +16,15 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
     let rhythmEnabled = false;
     feed.addEventListener("click", event => {
         if (!event.target.closest(".rhythm-share")) return;
-        rhythmEnabled = toggleRhythm();
+        toggleRhythm();
+    });
+    function setRhythmPlaying(playing) {
+        rhythmEnabled = playing;
         for (const button of feed.querySelectorAll(".rhythm-share")) {
             button.setAttribute("aria-pressed", String(rhythmEnabled));
             button.textContent = rhythmEnabled ? "📤 Share · Ritmo activo" : "📤 Share · Ritmo";
         }
-    });
+    }
     let postId = 0;
     const sentinel = document.createElement("div");
     sentinel.className = "feed-sentinel";
@@ -165,4 +168,5 @@ function initFeed(feed, mediaList, enableVideoAudio, toggleHold, toggleRhythm) {
         if (entries.some(entry => entry.isIntersecting)) loadMore();
     }, { rootMargin: "200px 0px" });
     observer.observe(sentinel);
+    return setRhythmPlaying;
 }
